@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyPulse — IAIB 2026</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo-dot"></span>
+      <div>
+        <h1>StudyPulse</h1>
+        <p>Smart study log, focus timer & analytics</p>
+      </div>
+    </div>
+    <div class="exam-pill-box">
+      <label for="examDateInput">Exam Date</label>
+      <input type="date" id="examDateInput" />
+      <span id="examCountdownText" class="countdown-badge">No date</span>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- Smart Alerts -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Smart Alerts</h2>
+        <span class="sub-tag">Live Insights</span>
+      </div>
+      <div id="alertsBox" class="alerts-grid"></div>
+    </section>
+
+    <!-- Dashboard -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>7-Day Progress & Analytics</h2>
+        <div class="goal-control">
+          <label for="goalHoursInput">Weekly Goal (hrs)</label>
+          <input type="number" id="goalHoursInput" min="1" max="120" step="0.5" value="14" />
+          <button type="button" id="updateGoalBtn" class="btn btn-secondary">Set</button>
+        </div>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi-card">
+          <span>Logged (7 Days)</span>
+          <strong id="statHours">0.0h</strong>
+        </div>
+        <div class="kpi-card">
+          <span>Sessions</span>
+          <strong id="statCount">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span>Needs Focus</span>
+          <strong id="statWeakest">—</strong>
+        </div>
+      </div>
+
+      <div class="meter-box">
+        <div class="meter-labels">
+          <span>Weekly Target</span>
+          <span id="goalPercentLabel">0%</span>
+        </div>
+        <div class="meter-track">
+          <div id="goalBarFill" class="meter-fill"></div>
+        </div>
+      </div>
+
+      <div class="chart-area">
+        <canvas id="hoursChart"></canvas>
+      </div>
+    </section>
+
+    <!-- Interactive Quick-Log & Focus Timer -->
+    <section class="panel log-panel">
+      <div class="panel-head">
+        <h2 id="formHeading">Quick-Log Study Session</h2>
+        <div class="timer-widget">
+          <span id="timerDisplay" class="timer-clock">00:00</span>
+          <button type="button" id="timerToggleBtn" class="btn btn-timer">Start Timer</button>
+          <button type="button" id="timerUseBtn" class="btn btn-secondary">Use Mins</button>
+        </div>
+      </div>
+
+      <form id="entryForm" novalidate>
+        <input type="hidden" id="editingId" />
+        <input type="hidden" id="entrySubject" value="Math" />
+        <input type="hidden" id="entryConfidence" value="3" />
+
+        <!-- Step 1: Subject Pills -->
+        <div class="control-block">
+          <label class="block-label">1. Pick Subject</label>
+          <div class="pill-group" id="subjectPills">
+            <button type="button" class="choice-pill active" data-subject="Math">Math</button>
+            <button type="button" class="choice-pill" data-subject="Science">Science</button>
+            <button type="button" class="choice-pill" data-subject="English">English</button>
+            <button type="button" class="choice-pill" data-subject="History">History</button>
+            <button type="button" class="choice-pill" data-subject="Geography">Geography</button>
+          </div>
+        </div>
+
+        <!-- Step 2: Topic & Date -->
+        <div class="split-row">
+          <div class="control-block grow">
+            <label class="block-label" for="entryTopic">2. What did you cover?</label>
+            <input type="text" id="entryTopic" placeholder="e.g., Quadratic equations practice" maxlength="60" required />
+          </div>
+          <div class="control-block date-col">
+            <label class="block-label" for="entryDate">Date</label>
+            <input type="date" id="entryDate" required />
+          </div>
+        </div>
+
+        <!-- Step 3: Duration Chips + Custom Input -->
+        <div class="control-block">
+          <label class="block-label" for="entryMinutes">3. Duration (minutes)</label>
+          <div class="duration-row">
+            <div class="chip-group" id="durationChips">
+              <button type="button" class="time-chip" data-mins="15">15m</button>
+              <button type="button" class="time-chip" data-mins="30">30m</button>
+              <button type="button" class="time-chip active" data-mins="45">45m</button>
+              <button type="button" class="time-chip" data-mins="60">1h</button>
+              <button type="button" class="time-chip" data-mins="90">1.5h</button>
+            </div>
+            <input type="number" id="entryMinutes" min="1" max="600" value="45" class="mins-input" required />
+          </div>
+        </div>
+
+        <!-- Step 4: Confidence Selector -->
+        <div class="control-block">
+          <label class="block-label">4. How solid do you feel on this topic?</label>
+          <div class="conf-group" id="confidencePills">
+            <button type="button" class="conf-btn" data-conf="1">1 • Shaky</button>
+            <button type="button" class="conf-btn" data-conf="2">2 • Needs Work</button>
+            <button type="button" class="conf-btn active" data-conf="3">3 • Okay</button>
+            <button type="button" class="conf-btn" data-conf="4">4 • Solid</button>
+            <button type="button" class="conf-btn" data-conf="5">5 • Mastered</button>
+          </div>
+        </div>
+
+        <p id="formError" class="error-banner" role="alert"></p>
+
+        <div class="submit-row">
+          <button type="submit" id="saveEntryBtn" class="btn btn-primary">+ Log Study Session</button>
+          <button type="button" id="cancelEditBtn" class="btn btn-secondary hidden">Cancel Edit</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- History & Search -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Session Feed</h2>
+        <button type="button" id="loadSampleBtn" class="btn btn-secondary">Reset Sample Data</button>
+      </div>
+
+      <div class="filter-bar">
+        <input type="text" id="searchBox" placeholder="Search topic or subject..." />
+        <select id="filterSubject">
+          <option value="ALL">All Subjects</option>
+          <option value="Math">Math</option>
+          <option value="Science">Science</option>
+          <option value="English">English</option>
+          <option value="History">History</option>
+          <option value="Geography">Geography</option>
+        </select>
+      </div>
+
+      <div id="historyContainer" class="feed-list"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    Educational and demonstration project only. Sample data is fictional and stored locally in your browser.
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
